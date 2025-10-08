@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Group Expense Splitter — Frontend only</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--white:#e6eef6}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,system-ui,Arial;font-size:14px}
+    body{margin:0;background:linear-gradient(180deg,#07101a 0%,#081423 100%);color:var(--white);padding:24px}
+    .container{max-width:980px;margin:0 auto}
+    h1{margin:0 0 12px;font-size:20px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:16px}
+    label{display:block;margin-bottom:6px;color:var(--muted);font-size:13px}
+    input[type=text], input[type=number], select, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--white)}
+    button{background:var(--accent);border:none;padding:8px 12px;border-radius:8px;color:#042026;cursor:pointer}
+    .small-btn{padding:6px 8px;font-size:13px}
+    .members{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.03)}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left}
+    .positive{color:#94f5d8}
+    .negative{color:#ffb4b4}
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:8px;align-items:center}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+    .import-file{display:none}
+    @media(max-width:900px){.grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Group Expense Splitter (BY SHUBH)</h1>
+    <div class="card grid">
+      <div>
+        <section id="membersSection" class="card" style="margin-bottom:12px;padding:12px">
+          <h3 style="margin:0 0 8px">Members</h3>
+          <div class="row" style="gap:8px;margin-bottom:8px">
+            <input id="memberName" type="text" placeholder="Add member name (e.g. Alice)" />
+            <button id="addMemberBtn" class="small-btn">Add</button>
+            <button id="clearMembersBtn" class="small-btn" style="background:#ff7b7b;color:#210909">Clear</button>
+          </div>
+          <div id="membersList" class="members muted">No members yet</div>
+        </section>
+
+        <section id="expenseSection" class="card" style="margin-bottom:12px;padding:12px">
+          <h3 style="margin:0 0 8px">Add Expense</h3>
+          <label for="desc">Description</label>
+          <input id="desc" type="text" placeholder="Dinner, taxi, groceries..." />
+
+          <label for="amount">Amount (₹)</label>
+          <input id="amount" type="number" min="0" step="0.01" placeholder="0.00" />
+
+          <label for="payer">Paid by</label>
+          <select id="payer"></select>
+
+          <label>Split method</label>
+          <div style="display:flex;gap:8px;margin-bottom:8px">
+            <label class="chip"><input type="radio" name="split" value="equal" checked /> Equal</label>
+            <label class="chip"><input type="radio" name="split" value="custom" /> Custom</label>
+          </div>
+
+          <div id="customSplits" style="display:none">
+            <label>Custom shares (each member share in ₹ or percent e.g. 25 or 20%)</label>
+            <div id="customInputs" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="addExpenseBtn">Add Expense</button>
+            <button id="undoBtn" class="small-btn" style="background:#cbd5e1;color:#0b1220">Undo</button>
+          </div>
+        </section>
+
+        <section id="ledgerSection" class="card" style="padding:12px">
+          <h3 style="margin:0 0 8px">Ledger</h3>
+          <div id="ledger" class="muted">No expenses yet</div>
+        </section>
+      </div>
+
+      <aside>
+        <div class="card" style="margin-bottom:12px;padding:12px">
+          <h3 style="margin:0 0 8px">Balances</h3>
+          <div id="balances" class="muted">No members</div>
+        </div>
+
+        <div class="card" style="margin-bottom:12px;padding:12px">
+          <h3 style="margin:0 0 8px">Data</h3>
+          <div class="actions">
+            <button id="exportBtn" class="small-btn">Export JSON</button>
+            <button id="importBtn" class="small-btn">Import JSON</button>
+            <input id="importFile" type="file" accept="application/json" class="import-file" />
+            <button id="resetBtn" class="small-btn" style="background:#ff7b7b;color:#210909">Reset All</button>
+          </div>
+          <div style="margin-top:8px;color:var(--muted);font-size:13px">Data is stored in your browser's <strong>localStorage</strong>. Not synced across devices.</div>
+        </div>
+
+        <div class="card" style="padding:12px">
+          <h3 style="margin:0 0 8px">Tips</h3>
+          <ul class="muted" style="margin:0;padding-left:18px">
+            <li>Use Export/Import to share or backup the group data.</li>
+            <li>Clearing browser data or using another device will not show this data.</li>
+            <li>For multi-device sync, you'd need a backend or third-party storage.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="muted">Made with localStorage — single-file. Feel free to modify.</footer>
+  </div>
+
+<script>
+// Data model and storage key
+const KEY = 'group-splitter-v1'
+let state = { members: [], expenses: [] }
+let undoStack = []
+
+// Helpers
+const $ = id => document.getElementById(id)
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); render() }
+function load() { const s = localStorage.getItem(KEY); if (s) { try{ state = JSON.parse(s) }catch(e){ console.error('bad data',e); state = {members:[],expenses:[]} } } render() }
+
+// Rendering
+function renderMembers(){ const el = $('membersList'); el.innerHTML = '';
+  if (!state.members.length){ el.textContent = 'No members yet'; return }
+  state.members.forEach((m,i)=>{
+    const div = document.createElement('div'); div.className='chip'; div.textContent = m
+    const rm = document.createElement('button'); rm.textContent='×'; rm.title='Remove'; rm.style.marginLeft='8px'; rm.className='small-btn'; rm.onclick=()=>{ pushUndo(); state.members.splice(i,1); // also remove related expenses? keep expenses but they will show name missing
+      save() }
+    div.appendChild(rm); el.appendChild(div)
+  })
+  // update payer dropdown
+  const payer = $('payer'); payer.innerHTML = '';
+  state.members.forEach(m=>{ const o = document.createElement('option'); o.value=m; o.textContent=m; payer.appendChild(o) })
+}
+
+function renderCustomInputs(){ const container = $('customInputs'); container.innerHTML=''; if (!state.members.length){ container.textContent='Add members to use custom splits'; return }
+  state.members.forEach(m=>{
+    const row = document.createElement('div'); row.style.display='flex'; row.style.gap='8px'
+    const label = document.createElement('div'); label.style.minWidth='110px'; label.textContent=m
+    const inp = document.createElement('input'); inp.type='text'; inp.placeholder='amount or percent'; inp.dataset.member=m
+    row.appendChild(label); row.appendChild(inp); container.appendChild(row)
+  })
+}
+
+function renderLedger(){ const el = $('ledger'); if (!state.expenses.length){ el.textContent='No expenses yet'; return }
+  const table = document.createElement('table');
+  const thead = document.createElement('thead'); thead.innerHTML='<tr><th>#</th><th>When</th><th>Desc</th><th>Amount</th><th>Payer</th><th>Split</th></tr>'
+  table.appendChild(thead)
+  const tbody = document.createElement('tbody');
+  state.expenses.slice().reverse().forEach((ex,idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${state.expenses.length-idx}</td><td class="muted">${new Date(ex.time).toLocaleString()}</td><td>${ex.desc || ''}</td><td>₹${Number(ex.amount).toFixed(2)}</td><td>${ex.payer}</td><td class="muted">${ex.splitType}${ex.splitType==='custom'? ' (custom)': ''}</td>`
+    tbody.appendChild(tr)
+  })
+  table.appendChild(tbody); el.innerHTML=''; el.appendChild(table)
+}
+
+function computeBalances(){ const bal = {}; state.members.forEach(m=> bal[m]=0 )
+  state.expenses.forEach(ex=>{
+    const amt = Number(ex.amount)||0
+    if (ex.splitType==='equal'){
+      const per = amt / (ex.participants.length || 1)
+      ex.participants.forEach(p=>{ bal[p] -= per })
+      bal[ex.payer] += amt
+    } else if (ex.splitType==='custom'){
+      // ex.customShares: {name: number}
+      const totalShares = Object.values(ex.customShares||{}).reduce((a,b)=>a+b,0)
+      // if shares look like percents (sum approx 100) treat as percents
+      let isPercent = Math.abs(totalShares - 100) < 0.5
+      if (totalShares===0){ // fallback equal
+        const per = amt / ex.participants.length
+        ex.participants.forEach(p=>{ bal[p] -= per })
+        bal[ex.payer] += amt
+      } else {
+        ex.participants.forEach(p=>{
+          let share = ex.customShares[p]||0
+          let owed = isPercent ? (share/100)*amt : (share)
+          bal[p] -= owed
+        })
+        bal[ex.payer] += amt
+      }
+    }
+  })
+  return bal
+}
+
+function renderBalances(){ const el = $('balances'); if (!state.members.length){ el.textContent='No members'; return }
+  const bal = computeBalances(); el.innerHTML='';
+  const table = document.createElement('table'); const tbody = document.createElement('tbody');
+  state.members.forEach(m=>{
+    const row = document.createElement('tr'); const td1 = document.createElement('td'); td1.textContent = m
+    const td2 = document.createElement('td'); const val = Math.round((bal[m]||0)*100)/100; td2.textContent = '₹'+Math.abs(val).toFixed(2)
+    td2.className = val>=0 ? 'positive' : 'negative'
+    const td3 = document.createElement('td'); td3.className='muted'; td3.textContent = val>=0 ? 'should receive' : 'owes'
+    row.appendChild(td1); row.appendChild(td2); row.appendChild(td3); tbody.appendChild(row)
+  })
+  table.appendChild(tbody); el.appendChild(table)
+}
+
+function render(){ renderMembers(); renderCustomInputs(); renderLedger(); renderBalances(); }
+
+// Actions
+function pushUndo(){ undoStack.push(JSON.stringify(state)); if (undoStack.length>20) undoStack.shift() }
+function undo(){ if (!undoStack.length) return alert('Nothing to undo'); state = JSON.parse(undoStack.pop()); save() }
+
+$('addMemberBtn').onclick = ()=>{
+  const name = $('memberName').value.trim(); if (!name) return; pushUndo(); state.members.push(name); $('memberName').value=''; save()
+}
+
+$('clearMembersBtn').onclick = ()=>{ if (!confirm('Remove all members? This will not delete expenses but they may show missing names.')) return; pushUndo(); state.members = []; save() }
+
+// split radio
+document.querySelectorAll('input[name="split"]').forEach(r=> r.onchange = ()=>{
+  $('customSplits').style.display = (document.querySelector('input[name="split"]:checked').value==='custom')? 'block':'none'
+})
+
+$('addExpenseBtn').onclick = ()=>{
+  const desc = $('desc').value.trim(); const amount = parseFloat($('amount').value); const payer = $('payer').value
+  if (!state.members.length){ return alert('Add members first') }
+  if (!amount || amount<=0) return alert('Enter a valid amount')
+  const splitType = document.querySelector('input[name="split"]:checked').value
+  const participants = state.members.slice() // include all members by default
+  pushUndo()
+  const expense = { time: Date.now(), desc, amount, payer, splitType, participants }
+  if (splitType==='custom'){
+    const inputs = Array.from(document.querySelectorAll('#customInputs input'))
+    const shares = {}
+    inputs.forEach(i=>{ const m=i.dataset.member; const v=i.value.trim(); if (!v) shares[m]=0; else if (v.endsWith('%')) shares[m]=parseFloat(v)/1; else shares[m]=parseFloat(v) })
+    expense.customShares = shares
+  }
+  state.expenses.push(expense); $('desc').value=''; $('amount').value=''; save()
+}
+
+$('undoBtn').onclick = ()=> undo()
+
+// Export/Import
+$('exportBtn').onclick = ()=>{
+  const dataStr = JSON.stringify(state, null, 2)
+  const blob = new Blob([dataStr], {type:'application/json'})
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a'); a.href = url; a.download = 'group-splitter-export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)
+}
+$('importBtn').onclick = ()=> $('importFile').click()
+$('importFile').onchange = (e)=>{
+  const f = e.target.files[0]; if (!f) return; const reader = new FileReader(); reader.onload = ()=>{
+    try{ const incoming = JSON.parse(reader.result); pushUndo(); state = incoming; save(); alert('Imported successfully') }catch(err){ alert('Invalid file') }
+  }; reader.readAsText(f)
+}
+
+$('resetBtn').onclick = ()=>{ if (!confirm('Reset all data? This will clear members and expenses.')) return; pushUndo(); state={members:[],expenses:[]}; save() }
+
+// initialize
+load()
+
+</script>
+</body>
+</html>
